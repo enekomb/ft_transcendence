@@ -1,5 +1,5 @@
 /* Export functions can be called from other files */
-export function AccessibilityButton() 
+export function HighContrastButton() 
 {
   // Evitar duplicados si ya existe
   if (document.getElementById("bg-switcher-btn")) return;
