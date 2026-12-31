@@ -1,125 +1,79 @@
-import './styles.css';
+import { onLanguageChange, translate } from "./i18n/language.ts";
+import { TEXTS } from "./i18n/texts.ts";
+import { listenToLanguageSwitches } from "./layout/languageSwitch.ts";
+import { listenToSettingsShortcuts } from "./layout/settingsPanel.ts";
+import { openWorkbench } from "./layout/workbench.ts";
+import { startMusicOnFirstClick } from "./music.ts";
+import { ROUTES } from "./pages.ts";
+import { applyAppearance } from "./preferences.ts";
+import { type Routes, type View, getRoute, startRouter } from "./router.ts";
+import { type Player, getUser, setUser } from "./session.ts";
+import "./styles/main.css";
+import { showTournament } from "./tournament/tournamentView.ts";
+import { showDifficulties } from "./views/difficulty.ts";
+import { showHome } from "./views/home.ts";
+import { showInstructions } from "./views/instructions.ts";
+import { showDuelLobby, showFourPlayersLobby, showTicTacToeLobby } from "./views/lobby.ts";
+import { showNotFound } from "./views/notFound.ts";
+import { showSignIn } from "./views/signIn.ts";
+import { showStatistics } from "./views/statistics.ts";
+import { showTicTacToe } from "./views/ticTacToe.ts";
 
-import { register, startRouter, getCurrentHandler } from './router';
-import { getCurrentUser } from './session';
-import { renderLogin } from './views/Login';
-import { getIntoIDE } from './GetIntoIDE';
+type PongViews = typeof import("./pong/matchViews.ts");
 
-// Views
-import { renderHome } from './views/Home';
-import { renderStats } from './views/Stats';
-import { renderPlayAI } from './views/PlayAI';
-import { renderPlay1v1 } from './views/Play1v1';
-import { setupLivePong3D } from './play//Live1v1';
-import { setupPong } from './play/LiveAI';
-import { renderTournament } from './views/Tournament';
-import { setupTournamentPong3D } from './play/LiveTournament';
-import { setupThreeInRow, renderPlayThreeInRow } from './views/threeinrow';
-import { renderPlay4v4 } from './views/Play4v4';
-import { setupLive4v4 } from './play/Live4v4';
-import { renderInstructions } from './components/IDEComponets/Instructions';
-
-
-// 🧩 Accesibilidad
-import { applyA11yFromStorage } from './a11y/prefs';
-
-// 🎨 Tema
-import { applyThemeFromStorage } from './custom/prefs';
-
-// 🌐 i18n
-import { initI18n, bindI18n, onLangChange } from './i18n/i18n';
-
-// ======================================================
-// 1️⃣ INIT GLOBAL (antes de renderizar nada)
-// ======================================================
-initI18n();
-applyA11yFromStorage();
-applyThemeFromStorage();
-
-// ======================================================
-// 2️⃣ ROOT APP
-// ======================================================
-const app = document.getElementById('app')!;
-app.innerHTML = '';
-
-// ======================================================
-// 3️⃣ ROUTER HELPERS
-// ======================================================
-let page: HTMLElement;
-
-const wrap =
-  (renderFn: (c: HTMLElement) => void | Promise<void>) =>
-  async () => {
-    await renderFn(page);
-    bindI18n(page);
+/** The 3D engine is large: it is downloaded with the first match and not before. */
+function loadPongView(name: keyof PongViews): View {
+  return async (container, parameters) => {
+    const route = getRoute();
+    const pongViews = await import("./pong/matchViews.ts");
+    if (route === getRoute()) pongViews[name](container, parameters);
   };
+}
 
-function bootRoutes() {
-  register('#/',                wrap(renderHome));
-  register('#/stats',           wrap(renderStats));
-  register('#/instructions',    wrap(renderInstructions));
-  register('#/play/ai',         wrap(renderPlayAI));
-  register('#/play/1v1',        wrap(renderPlay1v1));
-  register('#/live/1v1',        wrap(setupLivePong3D));
-  register('#/live/ai',         wrap(setupPong));
-  register('#/live/threeinrow', wrap(setupThreeInRow));
-  register('#/play/threeinrow', wrap(renderPlayThreeInRow));
-  register('#/play/tournament', wrap(renderTournament));
-  register('#/game/live',       wrap(setupTournamentPong3D));
-  register('#/play/4v4',        wrap(renderPlay4v4));
-  register('#/live/4v4',        wrap(setupLive4v4));
+const VIEWS: Routes = {
+  [ROUTES.home]: showHome,
+  [ROUTES.instructions]: showInstructions,
+  [ROUTES.statistics]: showStatistics,
+  [ROUTES.machine]: showDifficulties,
+  [ROUTES.duel]: showDuelLobby,
+  [ROUTES.fourPlayers]: showFourPlayersLobby,
+  [ROUTES.ticTacToe]: showTicTacToeLobby,
+  [ROUTES.tournament]: showTournament,
+  [ROUTES.machineMatch]: loadPongView("showMachineMatch"),
+  [ROUTES.duelMatch]: loadPongView("showDuel"),
+  [ROUTES.fourPlayersMatch]: loadPongView("showFourPlayers"),
+  [ROUTES.tournamentMatch]: loadPongView("showTournamentMatch"),
+  [ROUTES.ticTacToeMatch]: showTicTacToe,
+};
 
-  register('#/404', async () => {
-    page.innerHTML = `
-      <div class="p-6">
-        <h1 class="text-2xl font-bold" data-i18n="common.notfound"></h1>
-      </div>
-    `;
-    bindI18n(page);
+const container = document.querySelector<HTMLElement>("#app")!;
+
+function openApplication(user: Player): void {
+  const redrawPage = startRouter(openWorkbench(container, user), VIEWS, showNotFound);
+  onLanguageChange(() => {
+    // A match changes its own texts: drawing it again would start it again.
+    if (!getRoute().startsWith("#/match/")) redrawPage();
   });
 }
 
-// ======================================================
-// 4️⃣ SESSION FLOW
-// ======================================================
-const user = getCurrentUser();
+function updateTitle(): void {
+  document.title = translate(TEXTS.app.title);
+}
 
-if (!user) {
-  // ====================================================
-  // ❌ NO USER → LOGIN ONLY (NO IDE)
-  // ====================================================
-  const loginContainer = document.createElement('div');
-  loginContainer.id = 'login-root';
-  app.appendChild(loginContainer);
+applyAppearance();
+startMusicOnFirstClick();
+updateTitle();
+onLanguageChange(updateTitle);
+listenToLanguageSwitches();
+listenToSettingsShortcuts();
 
-  renderLogin(loginContainer, () => {
-    // tras login correcto → recargamos app
-    location.replace('#/instructions');
-    location.reload();
-  });
-
-  bindI18n(loginContainer);
-
+const user = getUser();
+if (user) {
+  openApplication(user);
 } else {
-  // ====================================================
-  // ✅ USER → IDE + ROUTER
-  // ====================================================
-  getIntoIDE();
-
-  page = document.getElementById('router-view')!;
-  bootRoutes();
-  startRouter();
+  showSignIn(container, (player) => {
+    setUser(player);
+    history.replaceState(null, "", ROUTES.instructions);
+    openApplication(player);
+  });
 }
-
-// ======================================================
-// 5️⃣ LANGUAGE CHANGE (re-render current view)
-// ======================================================
-onLangChange(() => {
-  const handler = getCurrentHandler();
-  if (page && handler) {
-    // Re-render current view with new language
-    Promise.resolve(handler()).then(() => {
-      bindI18n(page);
-    }).catch((err: any) => console.error('Error re-rendering on language change:', err));
-  }
-});

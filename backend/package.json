@@ -1,22 +1,18 @@
 {
-  "name": "backend",
+  "name": "transcendence-api",
   "version": "1.0.0",
+  "description": "API of ft_transcendence: players, matches and statistics",
+  "private": true,
   "type": "module",
-  "main": "src/app.js",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "nodemon --legacy-watch src/app.js"
+    "start": "node source/server.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "fastify": "",
-    "@fastify/cors": "",
-    "fastify-jwt": "",
-    "dotenv": "",
-    "sqlite3": "",
-    "sqlite": "",
-    "pino-pretty": ""
-  },
-  "devDependencies": {
-    "nodemon": ""
+    "@fastify/jwt": "^10.0.0",
+    "fastify": "^5.12.5"
   }
 }

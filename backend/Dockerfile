@@ -1,15 +1,9 @@
-FROM node:20-alpine
-
+FROM node:22-alpine
 WORKDIR /app
-
-# Copiamos solo package.json primero (cache)
-COPY package*.json ./
-
-RUN npm install
-
-# Copiamos el resto
-COPY . .
-
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY source ./source
+ENV NODE_ENV=production
 EXPOSE 3000
-
-CMD ["npm", "run", "dev"]
+USER node
+CMD ["node", "--disable-warning=ExperimentalWarning", "source/server.js"]

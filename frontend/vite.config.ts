@@ -1,27 +1,21 @@
-// @ts-ignore
-import { defineConfig } from 'vite';
+import { defineConfig } from "vite";
+
+const BASE = "/transcendence/";
 
 export default defineConfig({
-  root: '.',
-
+  base: BASE,
   build: {
-    outDir: 'dist',
-    rollupOptions: {
-      input: {
-        main: 'index.html',
-      },
-    },
+    assetsDir: "build",
+    // The 3D engine is large by itself. It goes in its own file, which is downloaded with the first match.
+    chunkSizeWarningLimit: 1500,
   },
-
   server: {
-    host: true,
-    port: 5173,
-    strictPort: true,
-    open: false,
-
-    hmr: {
-      protocol: 'wss',
-      clientPort: 8443,
+    // In development the API runs on its own: npm start, in the folder "backend".
+    proxy: {
+      [`${BASE}api`]: {
+        target: "http://localhost:3000",
+        rewrite: (path) => path.replace(`${BASE}api`, ""),
+      },
     },
   },
 });

@@ -1,0 +1,233 @@
+.skip-link {
+  position: absolute;
+  z-index: 5;
+  top: -4rem;
+  left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #1d4ed8;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.workbench {
+  position: relative;
+  display: grid;
+  grid-template:
+    "header header header" auto
+    "toolbar explorer content" minmax(0, 1fr)
+    "toolbar explorer terminal" 9rem
+    "footer footer footer" auto / 3.5rem auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.workbench > header {
+  display: flex;
+  grid-area: header;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.workbench > header a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.toolbar {
+  display: flex;
+  grid-area: toolbar;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-right: 1px solid var(--border);
+}
+
+.toolbar .user {
+  margin-top: auto;
+}
+
+.explorer {
+  grid-area: explorer;
+  width: 16rem;
+  padding: 1rem 0.75rem;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+}
+
+.explorer h2,
+.terminal h2 {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.explorer h2 {
+  padding: 0 0.5rem 0.75rem;
+}
+
+.explorer a,
+.explorer summary {
+  display: block;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.35rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.explorer summary {
+  display: list-item;
+  list-style-position: inside;
+  cursor: pointer;
+}
+
+.explorer details ul {
+  padding-left: 1rem;
+}
+
+.explorer a:hover,
+.explorer summary:hover {
+  background: var(--surface);
+}
+
+.explorer a[aria-current="page"] {
+  background: var(--surface-strong);
+}
+
+#content {
+  display: flex;
+  grid-area: content;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+}
+
+#content:focus {
+  outline: 0;
+}
+
+.terminal {
+  display: flex;
+  grid-area: terminal;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+}
+
+.terminal h2 {
+  padding: 0.35rem 0.75rem;
+}
+
+.terminal [role="log"] {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  background: rgb(0 0 0 / 40%);
+  color: #4ade80;
+  font:
+    0.85rem / 1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+
+.workbench > footer {
+  grid-area: footer;
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.settings-panel {
+  position: fixed;
+  z-index: 3;
+  bottom: 2.5rem;
+  left: 4rem;
+  width: 20rem;
+  max-width: calc(100vw - 4.5rem);
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 50%);
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+}
+
+.search-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  margin-top: 5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--panel);
+  color: #fff;
+}
+
+.search-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.search-dialog form {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.search-dialog ul {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.search-dialog li {
+  border-top: 1px solid var(--border);
+}
+
+.search-dialog li:not(:has(a)) {
+  padding: 1rem;
+}
+
+.search-dialog a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.7rem 1rem;
+  text-decoration: none;
+}
+
+.search-dialog a:hover {
+  background: var(--surface);
+}
+
+.search-dialog small {
+  color: var(--muted);
+}
+
+@media (width < 768px) {
+  .workbench {
+    grid-template-rows: auto minmax(0, 1fr) 6.5rem auto;
+    grid-template-columns: 3rem 0 minmax(0, 1fr);
+  }
+
+  /* On a small screen the explorer covers the page. */
+  .explorer {
+    position: absolute;
+    z-index: 2;
+    grid-area: 2 / 2 / 4 / 4;
+    height: 100%;
+    background: var(--panel);
+  }
+}

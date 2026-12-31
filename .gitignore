@@ -1,0 +1,6 @@
+.env
+node_modules/
+dist/
+database/data/
+nginx/certs/
+.DS_Store

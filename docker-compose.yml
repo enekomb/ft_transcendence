@@ -1,47 +1,75 @@
-services:
-  # =========================
-  # 🧱 SQLite (one-shot init)
-  # =========================
-  database:
-    build: ./database
-    volumes:
-      - ./database/data:/data
+# "docker compose up" and open https://localhost:8443/transcendence/
+# The .env file is optional: .env.example says what can be changed.
 
-  # =========================
-  # ⚙️ Backend API
-  # =========================
+# Shared by every service: files that cannot be changed, no extra privileges, limited memory and
+# logs that do not grow forever.
+x-base: &base
+  read_only: true
+  tmpfs: [/tmp, /run, /var/cache/nginx]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  mem_limit: 256m
+  pids_limit: 100
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "3" }
+
+services:
+  # Creates the database and the key of the sessions the first time, and ends: it has no restart policy.
+  database:
+    <<: *base
+    build: ./database
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    volumes:
+      - ${DATA_FOLDER:-data}:/data
+
   backend:
+    <<: *base
     build: ./backend
+    restart: unless-stopped
     depends_on:
       database:
         condition: service_completed_successfully
+    environment:
+      JWT_KEY: ${JWT_KEY:-}
     volumes:
-      - ./backend:/app
-      - /app/node_modules
-      - ./database/data:/data
-    ports:
-      - "3000"
+      - ${DATA_FOLDER:-data}:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
-  # =========================
-  # 🎨 Frontend (Vite dev)
-  # =========================
   frontend:
+    <<: *base
     build: ./frontend
-    depends_on:
-      - backend
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    expose:
-      - "5173"
+    cap_add: [CHOWN, SETGID, SETUID]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/transcendence/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
-  # =========================
-  # 🌐 Nginx (HTTPS + HMR)
-  # =========================
   nginx:
+    <<: *base
     build: ./nginx
+    cap_add: [CHOWN, SETGID, SETUID]
+    restart: unless-stopped
     depends_on:
       - frontend
       - backend
+    volumes:
+      - certificate:/etc/nginx/certs
+    # Only this computer can open it.
     ports:
-      - "8443:443"
+      - "127.0.0.1:${PORT:-8443}:443"
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-qO", "/dev/null", "https://127.0.0.1/transcendence/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:
+  certificate:
