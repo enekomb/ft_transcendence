@@ -7,7 +7,7 @@ import { createApp } from "../source/app.js";
 import { openDatabase } from "../source/database.js";
 
 const SCHEMA = path.join(import.meta.dirname, "../../database/schema.sql");
-const MACHINE_ID = 0;
+const MACHINE = { id: 0 };
 let app;
 
 async function send(method, url, { token, body } = {}) {
@@ -20,8 +20,8 @@ async function createPlayer(nickname) {
   return (await send("POST", "/players", { body: { nickname } })).data;
 }
 
-function saveMatch(player, rivalId, ownScore, rivalScore) {
-  const body = { rivalId, ownScore, rivalScore, durationSeconds: 60 };
+function saveMatch(player, rival, ownScore, rivalScore) {
+  const body = { rivalId: rival.id, rivalToken: rival.token, ownScore, rivalScore, durationSeconds: 60 };
   return send("POST", "/matches", { token: player.token, body });
 }
 
@@ -49,17 +49,27 @@ test("statistics and matches need a session", async () => {
 
 test("impossible matches are rejected", async () => {
   const player = await createPlayer("Miren");
-  assert.equal((await saveMatch(player, player.id, 3, 1)).data.code, "badRequest");
-  assert.equal((await saveMatch(player, MACHINE_ID, 2, 2)).data.code, "badRequest");
-  assert.equal((await saveMatch(player, MACHINE_ID, -1, 2)).data.code, "badRequest");
-  assert.equal((await saveMatch(player, 9999, 3, 1)).data.code, "unknownRival");
+  assert.equal((await saveMatch(player, player, 3, 1)).data.code, "badRequest");
+  assert.equal((await saveMatch(player, MACHINE, 2, 2)).data.code, "badRequest");
+  assert.equal((await saveMatch(player, MACHINE, -1, 2)).data.code, "badRequest");
+  assert.equal((await saveMatch(player, { id: 9999 }, 3, 1)).data.code, "unknownRival");
+});
+
+test("nobody can write a match for a player who is not there", async () => {
+  const [ane, jon] = [await createPlayer("Ane"), await createPlayer("Jon")];
+  for (const token of [undefined, "", "false", ane.token]) {
+    const answer = await saveMatch(ane, { id: jon.id, token }, 3, 0);
+    assert.deepEqual([answer.status, answer.data.code], [403, "rivalSessionExpired"]);
+  }
+  const { data: statistics } = await send("GET", "/statistics", { token: jon.token });
+  assert.equal(statistics.losses, 0);
 });
 
 test("each player sees the same match from their own side", async () => {
   const [ane, jon] = [await createPlayer("Ane"), await createPlayer("Jon")];
-  assert.equal((await saveMatch(ane, jon.id, 3, 1)).status, 201);
-  assert.equal((await saveMatch(ane, MACHINE_ID, 3, 0)).status, 201);
-  assert.equal((await saveMatch(jon, ane.id, 3, 2)).status, 201);
+  assert.equal((await saveMatch(ane, jon, 3, 1)).status, 201);
+  assert.equal((await saveMatch(ane, MACHINE, 3, 0)).status, 201);
+  assert.equal((await saveMatch(jon, ane, 3, 2)).status, 201);
 
   const { data: aneStatistics } = await send("GET", "/statistics", { token: ane.token });
   const { recentMatches, ...totals } = aneStatistics;

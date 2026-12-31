@@ -407,6 +407,11 @@ export const TEXTS = {
       eu: "Aurkari hori ez da existitzen jada. Gehitu berriro.",
       en: "That rival no longer exists. Add them again.",
     },
+    rivalSessionExpired: {
+      es: "La sesión de tu rival ha terminado. Vuelve a apuntarlo.",
+      eu: "Zure aurkariaren saioa amaitu da. Gehitu berriro.",
+      en: "Your rival's session has ended. Add them again.",
+    },
   },
 } as const;
 

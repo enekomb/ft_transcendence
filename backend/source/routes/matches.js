@@ -1,6 +1,9 @@
 import { RequestError } from "../errors.js";
 import { calculateStatistics } from "../statistics.js";
 
+// The machine and "three rivals": they have no session. See database/schema.sql.
+const LAST_ID_WITHOUT_SESSION = 1;
+const MAX_TOKEN_LENGTH = 1000;
 const MAX_SCORE = 99;
 const MAX_DURATION_SECONDS = 24 * 60 * 60;
 
@@ -12,6 +15,7 @@ const newMatchSchema = {
     additionalProperties: false,
     properties: {
       rivalId: { type: "integer", minimum: 0 },
+      rivalToken: { type: "string", maxLength: MAX_TOKEN_LENGTH },
       ownScore: scoreSchema,
       rivalScore: scoreSchema,
       durationSeconds: { type: "integer", minimum: 0, maximum: MAX_DURATION_SECONDS },
@@ -41,13 +45,23 @@ export function addMatchRoutes(app, database, requirePlayer) {
   const insertMatch = database.prepare(INSERT_MATCH);
   const selectMatches = database.prepare(SELECT_MATCHES);
 
-  /** The player who sends the match is one of the two who have played it. */
+  /** Both play on the same device, so it has the session of the two: nobody can write matches for someone else. */
+  function hasRivalPlayed(rivalId, rivalToken) {
+    if (rivalId <= LAST_ID_WITHOUT_SESSION) return true;
+    try {
+      return app.jwt.verify(rivalToken ?? "").id === rivalId;
+    } catch {
+      return false;
+    }
+  }
+
   app.post("/matches", { onRequest: requirePlayer, schema: newMatchSchema }, async (request, reply) => {
-    const { rivalId, ownScore, rivalScore, durationSeconds } = request.body;
+    const { rivalId, rivalToken, ownScore, rivalScore, durationSeconds } = request.body;
     const playerId = request.user.id;
     if (rivalId === playerId || ownScore === rivalScore) throw new RequestError(400, "badRequest");
     if (!findPlayer.get(playerId)) throw new RequestError(401, "sessionExpired");
     if (!findPlayer.get(rivalId)) throw new RequestError(404, "unknownRival");
+    if (!hasRivalPlayed(rivalId, rivalToken)) throw new RequestError(403, "rivalSessionExpired");
     insertMatch.run(playerId, rivalId, ownScore, rivalScore, durationSeconds);
     return reply.code(201).send();
   });

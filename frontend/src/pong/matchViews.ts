@@ -84,6 +84,7 @@ export const showDuel: View = (container) => {
     onEnd: ({ scores, durationSeconds }) =>
       save(user, {
         rivalId: rival.id,
+        rivalToken: rival.token,
         ownScore: scores.left!,
         rivalScore: scores.right!,
         durationSeconds,
@@ -142,6 +143,7 @@ export const showTournamentMatch: View = (container) => {
       setTournament(recordWinner(tournament!, getWinner(winner)));
       void save(first, {
         rivalId: second.id,
+        rivalToken: second.token,
         ownScore: scores.left!,
         rivalScore: scores.right!,
         durationSeconds,

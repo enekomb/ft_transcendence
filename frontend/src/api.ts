@@ -5,7 +5,14 @@ import { type Player, getUser, signOut } from "./session.ts";
 const API_URL = `${import.meta.env.BASE_URL}api`;
 const TIMEOUT = 10_000;
 
-export type NewMatch = { rivalId: number; ownScore: number; rivalScore: number; durationSeconds: number };
+export type NewMatch = {
+  rivalId: number;
+  /** Proves that the rival is on this device too. The machine has none. */
+  rivalToken?: string;
+  ownScore: number;
+  rivalScore: number;
+  durationSeconds: number;
+};
 export type RecentMatch = {
   id: number;
   rivalId: number;
